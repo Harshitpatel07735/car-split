@@ -1361,7 +1361,7 @@ function loadLocalFallback() {
     state = {
       currentUser: null,
       members: [
-        { id: 'm1', name: 'Admin', color: MEMBER_COLORS[0] },
+        { id: 'm1', name: 'Harshit', color: MEMBER_COLORS[0] },
         { id: 'm2', name: 'Friend 1', color: MEMBER_COLORS[1] },
         { id: 'm3', name: 'Friend 2', color: MEMBER_COLORS[2] }
       ],
@@ -1375,6 +1375,9 @@ function loadLocalFallback() {
 
 function sanitizeState() {
   if (!state.members) state.members = [];
+  if (state.members[0] && state.members[0].name === 'Admin') {
+    state.members[0].name = 'Harshit';
+  }
   if (!state.trips) state.trips = [];
   if (!state.payments) state.payments = {};
   if (!state.defaults) state.defaults = {};
