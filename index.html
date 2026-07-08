@@ -1333,6 +1333,21 @@ async function loadData() {
   bootApp();
 }
 
+function bootApp() {
+  if (state.currentUser && getMember(state.currentUser)) {
+    document.getElementById('login-screen').style.display = 'none';
+    const adminBar = document.getElementById('admin-bar');
+    if (adminBar) adminBar.style.display = 'flex';
+    initApp();
+  } else {
+    state.currentUser = null;
+    document.getElementById('login-screen').style.display = 'flex';
+    const adminBar = document.getElementById('admin-bar');
+    if (adminBar) adminBar.style.display = 'none';
+    renderLoginGrid();
+  }
+}
+
 function loadLocalFallback() {
   cloudSyncActive = false;
   // If data.json is missing, admin mode is enabled by default to allow initial setup
@@ -1618,7 +1633,7 @@ function memberOwed(memberId) {
   const primary = state.members[0];
   let total = 0;
   for (const t of state.trips) {
-    if (t.passengers.includes(memberId) && (!primary || memberId !== primary.id)) {
+    if (t.passengers && t.passengers.includes(memberId) && (!primary || memberId !== primary.id)) {
       total += t.perPerson || 0;
     }
   }
@@ -1804,7 +1819,7 @@ function renderDashboard() {
   } else {
     balGrid.innerHTML = state.members.map(function(m, idx) {
       const owed  = memberOwed(m.id);
-      const trips = state.trips.filter(function(t){ return t.passengers.includes(m.id); }).length;
+      const trips = state.trips.filter(function(t){ return t.passengers && t.passengers.includes(m.id); }).length;
       const amountClass = owed > 0.5 ? 'owed' : 'settled';
       const amountText  = owed > 0.5 ? fmtCur(owed) : '✓ Settled';
 
@@ -1856,7 +1871,7 @@ function renderCollectionCalc() {
   const primaryId = state.members[0] ? state.members[0].id : null;
   
   const primaryShare = state.trips.reduce((s, t) => {
-    return s + (t.passengers.includes(primaryId) ? (parseFloat(t.perPerson) || 0) : 0);
+    return s + (t.passengers && t.passengers.includes(primaryId) ? (parseFloat(t.perPerson) || 0) : 0);
   }, 0);
 
   const othersShare = Math.max(0, totalFuelCost - primaryShare);
@@ -1875,7 +1890,7 @@ function renderCollectionCalc() {
     let tripCount = 0;
     let distCount = 0;
     for (const t of state.trips) {
-      if (t.passengers.includes(m.id)) {
+      if (t.passengers && t.passengers.includes(m.id)) {
         gross += parseFloat(t.perPerson) || 0;
         tripCount++;
         distCount += parseFloat(t.distance) || 0;
@@ -2131,7 +2146,7 @@ function renderMembers() {
   }
   list.innerHTML = state.members.map(function(m, idx) {
     const owed      = memberOwed(m.id);
-    const trips     = state.trips.filter(function(t){ return t.passengers.includes(m.id); }).length;
+    const trips     = state.trips.filter(function(t){ return t.passengers && t.passengers.includes(m.id); }).length;
     const totalPaid = idx === 0
       ? state.trips.reduce(function(s,t){ return s + (parseFloat(t.totalCost)||0); }, 0)
       : (state.payments[m.id] || []).reduce(function(s,p){ return s + p.amount; }, 0);
