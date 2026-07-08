@@ -1642,11 +1642,15 @@ function showToast(msg, type) {
 function renderLoginGrid() {
   const grid = document.getElementById('login-member-grid');
   if (!grid) return;
-  if (!state.members.length) {
-    grid.innerHTML = '<p style="color:var(--text-3);font-size:0.85rem;grid-column:1/-1;text-align:center;">Add your name below to get started ↓</p>';
+  
+  // Friends list (excludes the primary Admin account at index 0)
+  const friends = state.members.slice(1);
+  
+  if (!friends.length) {
+    grid.innerHTML = '<p style="color:var(--text-3);font-size:0.85rem;grid-column:1/-1;text-align:center;">No profiles created yet. The Admin must set up the group.</p>';
     return;
   }
-  grid.innerHTML = state.members.map(function(m) {
+  grid.innerHTML = friends.map(function(m) {
     return '<div class="member-chip" id="login-chip-'+m.id+'" onclick="selectLoginMember(\''+m.id+'\')">'
       + colorAvatar(m.name, m.color, 44)
       + '<span>' + escHtml(m.name) + '</span>'
@@ -1684,6 +1688,21 @@ function handleLoginSubmit() {
     showToast('Please select your name or type a new one', 'error');
     return;
   }
+
+  // Enforce passcode check if trying to log into the Admin profile (members[0]) directly
+  if (state.members[0] && loginSelectedId === state.members[0].id && !adminMode) {
+    const code = prompt("Enter Admin Passcode to login as Admin:");
+    if (code === ADMIN_PASSCODE) {
+      adminMode = true;
+      sessionStorage.setItem('carpool_admin_mode', 'true');
+      showToast('Admin Mode unlocked! 🔓');
+      updateAdminUI();
+    } else {
+      showToast('Invalid admin passcode!', 'error');
+      return;
+    }
+  }
+
   state.currentUser = loginSelectedId;
   save();
   document.getElementById('login-screen').style.display = 'none';
